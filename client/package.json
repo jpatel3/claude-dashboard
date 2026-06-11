@@ -1,4 +1,7 @@
 {
   "name": "client",
-  "private": true
+  "private": true,
+  "scripts": {
+    "dev": "echo 'client not yet scaffolded'"
+  }
 }
