@@ -1,5 +1,7 @@
 import type { SessionMeta } from './types';
 
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
 export function emptyMeta(sessionId: string, projectDir: string): SessionMeta {
   return {
     sessionId,
@@ -14,7 +16,7 @@ export function emptyMeta(sessionId: string, projectDir: string): SessionMeta {
     outputTokens: 0,
     cacheReadTokens: 0,
     cacheCreationTokens: 0,
-    toolCounts: {},
+    toolCounts: Object.create(null),
     eventCount: 0,
   };
 }
@@ -37,7 +39,7 @@ export function feedLine(meta: SessionMeta, line: string): void {
   if (typeof ev.cwd === 'string') meta.cwd = ev.cwd;
   if (typeof ev.gitBranch === 'string' && ev.gitBranch) meta.gitBranch = ev.gitBranch;
 
-  if (ev.type === 'user' && !ev.isSidechain && !meta.title) {
+  if (ev.type === 'user' && !ev.isSidechain && !ev.isMeta && !meta.title) {
     const c = ev.message?.content;
     const text =
       typeof c === 'string'
@@ -53,10 +55,10 @@ export function feedLine(meta: SessionMeta, line: string): void {
     if (typeof ev.message.model === 'string') meta.model = ev.message.model;
     const u = ev.message.usage;
     if (u) {
-      meta.inputTokens += u.input_tokens ?? 0;
-      meta.outputTokens += u.output_tokens ?? 0;
-      meta.cacheReadTokens += u.cache_read_input_tokens ?? 0;
-      meta.cacheCreationTokens += u.cache_creation_input_tokens ?? 0;
+      meta.inputTokens += num(u.input_tokens);
+      meta.outputTokens += num(u.output_tokens);
+      meta.cacheReadTokens += num(u.cache_read_input_tokens);
+      meta.cacheCreationTokens += num(u.cache_creation_input_tokens);
     }
     if (Array.isArray(ev.message.content)) {
       for (const block of ev.message.content) {

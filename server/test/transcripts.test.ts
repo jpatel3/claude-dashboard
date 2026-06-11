@@ -57,6 +57,13 @@ describe('feedLine', () => {
     expect(meta.title).toBeNull();
   });
 
+  it('ignores isMeta user messages for title', () => {
+    const meta = emptyMeta('abc', 'p');
+    feedLine(meta, userLine({ isMeta: true }));
+    feedLine(meta, userLine({ message: { role: 'user', content: 'real prompt' } }));
+    expect(meta.title).toBe('real prompt');
+  });
+
   it('handles array-form user content', () => {
     const meta = emptyMeta('abc', 'p');
     feedLine(
@@ -64,6 +71,12 @@ describe('feedLine', () => {
       userLine({ message: { role: 'user', content: [{ type: 'text', text: 'array form prompt' }] } })
     );
     expect(meta.title).toBe('array form prompt');
+  });
+
+  it('truncates long titles to 100 chars', () => {
+    const meta = emptyMeta('abc', 'p');
+    feedLine(meta, userLine({ message: { role: 'user', content: 'x'.repeat(250) } }));
+    expect(meta.title).toBe('x'.repeat(100));
   });
 
   it('tracks startedAt/lastActivityAt, cwd, gitBranch', () => {
@@ -86,6 +99,14 @@ describe('feedLine', () => {
     expect(meta.cacheCreationTokens).toBe(61640);
     expect(meta.model).toBe('claude-opus-4-7');
     expect(meta.toolCounts).toEqual({ Read: 4 });
+  });
+
+  it('ignores non-numeric usage values instead of corrupting totals', () => {
+    const meta = emptyMeta('abc', 'p');
+    feedLine(meta, assistantLine({ message: { role: 'assistant', usage: { input_tokens: '6', output_tokens: null } } }));
+    feedLine(meta, assistantLine());
+    expect(meta.inputTokens).toBe(6);
+    expect(meta.outputTokens).toBe(200);
   });
 
   it('skips malformed and empty lines without throwing', () => {
