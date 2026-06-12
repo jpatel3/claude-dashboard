@@ -1,3 +1,5 @@
+import fsp from 'node:fs/promises';
+import path from 'node:path';
 import type { SessionMeta } from './types';
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -70,4 +72,73 @@ export function feedLine(meta: SessionMeta, line: string): void {
   }
 
   meta.eventCount += 1;
+}
+
+interface CacheEntry {
+  bytesParsed: number;
+  meta: SessionMeta;
+}
+
+const cache = new Map<string, CacheEntry>();
+
+export function clearTranscriptCache(): void {
+  cache.clear();
+}
+
+export async function loadSessions(projectsRoot: string): Promise<SessionMeta[]> {
+  let projectDirs: string[];
+  try {
+    projectDirs = await fsp.readdir(projectsRoot);
+  } catch {
+    console.warn(`transcripts: cannot read ${projectsRoot}`);
+    return [];
+  }
+  const sessions: SessionMeta[] = [];
+  for (const dir of projectDirs) {
+    const dirPath = path.join(projectsRoot, dir);
+    let files: string[];
+    try {
+      files = await fsp.readdir(dirPath);
+    } catch {
+      console.warn(`transcripts: skipping unreadable project dir ${dirPath}`);
+      continue;
+    }
+    for (const file of files) {
+      if (!file.endsWith('.jsonl')) continue;
+      try {
+        sessions.push(await loadSessionFile(path.join(dirPath, file), file.slice(0, -'.jsonl'.length), dir));
+      } catch {
+        console.warn(`transcripts: skipping unreadable transcript ${path.join(dirPath, file)}`);
+      }
+    }
+  }
+  return sessions;
+}
+
+async function loadSessionFile(filePath: string, sessionId: string, projectDir: string): Promise<SessionMeta> {
+  const stat = await fsp.stat(filePath);
+  const cached = cache.get(filePath);
+  if (cached && cached.bytesParsed === stat.size) return cached.meta;
+
+  // Files are append-only; if the file shrank (rotation/replacement), reparse from scratch.
+  const start = cached && stat.size > cached.bytesParsed ? cached.bytesParsed : 0;
+  const meta = start > 0 ? cached!.meta : emptyMeta(sessionId, projectDir);
+
+  const fh = await fsp.open(filePath, 'r');
+  let text: string;
+  try {
+    const buf = Buffer.alloc(stat.size - start);
+    await fh.read(buf, 0, buf.length, start);
+    text = buf.toString('utf8');
+  } finally {
+    await fh.close();
+  }
+
+  // Only consume complete lines; a trailing partial line (mid-write) is left for next refresh.
+  const lastNewline = text.lastIndexOf('\n');
+  const complete = lastNewline === -1 ? '' : text.slice(0, lastNewline + 1);
+  for (const line of complete.split('\n')) feedLine(meta, line);
+
+  cache.set(filePath, { bytesParsed: start + Buffer.byteLength(complete, 'utf8'), meta });
+  return meta;
 }

@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { emptyMeta, feedLine } from '../src/transcripts';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { emptyMeta, feedLine, loadSessions, clearTranscriptCache } from '../src/transcripts';
 
 function userLine(overrides: Record<string, unknown> = {}) {
   return JSON.stringify({
@@ -115,5 +118,61 @@ describe('feedLine', () => {
     feedLine(meta, '');
     feedLine(meta, '   ');
     expect(meta.eventCount).toBe(0);
+  });
+});
+
+describe('loadSessions', () => {
+  function makeRoot(): string {
+    return fs.mkdtempSync(path.join(os.tmpdir(), 'claude-dash-test-'));
+  }
+
+  it('discovers sessions across project dirs and skips non-jsonl files', async () => {
+    clearTranscriptCache();
+    const root = makeRoot();
+    const proj = path.join(root, '-Users-jpatel-Development-foo');
+    fs.mkdirSync(proj);
+    fs.writeFileSync(path.join(proj, 'sess-1.jsonl'), userLine() + '\n');
+    fs.writeFileSync(path.join(proj, 'notes.txt'), 'ignore me');
+    const sessions = await loadSessions(root);
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0].sessionId).toBe('sess-1');
+    expect(sessions[0].projectDir).toBe('-Users-jpatel-Development-foo');
+    expect(sessions[0].title).toBe('Fix the webpack build error');
+  });
+
+  it('parses only the appended tail on second load', async () => {
+    clearTranscriptCache();
+    const root = makeRoot();
+    const proj = path.join(root, 'proj');
+    fs.mkdirSync(proj);
+    const file = path.join(proj, 's.jsonl');
+    fs.writeFileSync(file, assistantLine() + '\n');
+    const first = await loadSessions(root);
+    expect(first[0].outputTokens).toBe(200);
+    fs.appendFileSync(file, assistantLine() + '\n');
+    const second = await loadSessions(root);
+    expect(second[0].outputTokens).toBe(400);
+    expect(second[0].eventCount).toBe(2);
+  });
+
+  it('does not parse a trailing partial line until its newline arrives', async () => {
+    clearTranscriptCache();
+    const root = makeRoot();
+    const proj = path.join(root, 'proj');
+    fs.mkdirSync(proj);
+    const file = path.join(proj, 's.jsonl');
+    const full = assistantLine() + '\n';
+    fs.writeFileSync(file, full + full.slice(0, 40)); // second line cut mid-write
+    const first = await loadSessions(root);
+    expect(first[0].eventCount).toBe(1);
+    fs.appendFileSync(file, full.slice(40)); // rest of the line arrives
+    const second = await loadSessions(root);
+    expect(second[0].eventCount).toBe(2);
+  });
+
+  it('returns [] for a missing root instead of throwing', async () => {
+    clearTranscriptCache();
+    const sessions = await loadSessions('/nonexistent/path/xyz');
+    expect(sessions).toEqual([]);
   });
 });
