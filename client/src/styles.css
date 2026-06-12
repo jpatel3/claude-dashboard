@@ -1,0 +1,78 @@
+:root {
+  --bg: #16161e;
+  --panel: #1f1f2b;
+  --border: #32324a;
+  --text: #d8d8e8;
+  --muted: #8a8aa3;
+  --accent: #7dc4a5;
+  --green: #4ade80;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.app { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+.app h1 { font-size: 20px; margin: 0 0 16px; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.panel h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px; }
+
+.session-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.session-row:last-child { border-bottom: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
+.dot.recency { background: #facc15; }
+.session-project { font-weight: 600; min-width: 160px; }
+.session-title { color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-meta { color: var(--muted); font-size: 12px; flex: none; }
+
+button {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 500; }
+td.title-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+select {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.chart-cell h3 { font-size: 12px; color: var(--muted); margin: 0 0 8px; font-weight: 500; }
+@media (max-width: 800px) { .charts-grid { grid-template-columns: 1fr; } }
+
+.insights-md { line-height: 1.55; font-size: 14px; }
+.insights-md h2 { font-size: 15px; color: var(--accent); }
+.empty { color: var(--muted); font-style: italic; padding: 8px 4px; }
+.error { color: #f87171; font-size: 13px; }
