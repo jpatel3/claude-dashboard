@@ -4,6 +4,7 @@ import { fetchActive, fetchSessions, fetchStats } from './api';
 import ActiveSessions from './ActiveSessions';
 import RecentSessions from './RecentSessions';
 import Charts from './Charts';
+import Insights from './Insights';
 
 const ACTIVE_POLL_MS = 5000;
 const DAYS = 30;
@@ -47,6 +48,7 @@ export default function App() {
       <ActiveSessions sessions={active} error={activeError} />
       <RecentSessions sessions={sessions} />
       {stats && <Charts stats={stats} />}
+      <Insights />
     </div>
   );
 }
