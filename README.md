@@ -4,6 +4,10 @@ Requires Node 20+, macOS (uses ps/lsof for live-session detection), and the Clau
 
 Local dashboard for Claude Code sessions on this machine: live session monitoring, history, usage charts, one-click resume commands, and on-demand LLM usage analysis.
 
+![claude-dashboard screenshot](docs/screenshot.png)
+
+*Screenshot shows sample data. Named sessions (via `/rename`) display their custom name; everything else falls back to the session's first prompt.*
+
 ## Run
 
     npm install
@@ -26,7 +30,7 @@ Open http://localhost:5173. API server runs on :3456.
 
     npm test
 
-All tests live in `server/test/` and are run with vitest (41 tests total).
+All tests live in `server/test/` and are run with vitest.
 
 Spec: `docs/superpowers/specs/2026-06-11-claude-dashboard-design.md`
 
