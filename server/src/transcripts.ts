@@ -148,7 +148,7 @@ async function loadSessionFile(filePath: string, sessionId: string, projectDir: 
   if (cached && cached.bytesParsed === stat.size && cached.mtimeMs === stat.mtimeMs) return cached.meta;
 
   // Files are append-only; if the file shrank (rotation/replacement), reparse from scratch.
-  const start = cached && stat.size > cached.bytesParsed && cached.mtimeMs === stat.mtimeMs ? cached.bytesParsed : 0;
+  const start = cached && stat.size > cached.bytesParsed ? cached.bytesParsed : 0;
   const meta = start > 0 ? cached!.meta : emptyMeta(sessionId, projectDir);
 
   const fh = await fsp.open(filePath, 'r');

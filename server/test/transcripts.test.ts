@@ -204,6 +204,25 @@ describe('loadSessions', () => {
     expect(second[0].toolCounts.Read).toBe(2);
   });
 
+  it('parses appended data incrementally without re-reading the head', async () => {
+    clearTranscriptCache();
+    const root = makeRoot();
+    const proj = path.join(root, 'proj');
+    fs.mkdirSync(proj);
+    const file = path.join(proj, 's.jsonl');
+    const first = assistantLine() + '\n';
+    fs.writeFileSync(file, first);
+    await loadSessions(root);
+    // Corrupt the head in place (same byte length) and append a new line.
+    // The incremental path never re-reads the head, so the original event survives.
+    const fd = fs.openSync(file, 'r+');
+    fs.writeSync(fd, Buffer.from('x'.repeat(10)), 0, 10, 0);
+    fs.closeSync(fd);
+    fs.appendFileSync(file, assistantLine() + '\n');
+    const sessions = await loadSessions(root);
+    expect(sessions[0].eventCount).toBe(2); // full reparse would see corrupted head -> 1
+  });
+
   it('does not double-count appended lines under concurrent calls', async () => {
     clearTranscriptCache();
     const root = makeRoot();
