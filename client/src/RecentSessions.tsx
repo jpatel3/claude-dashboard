@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { SessionMeta } from './types';
-import { formatTokens, projectLabel } from './api';
+import { displayTitle, formatTokens, projectLabel } from './api';
 import ResumeButton from './ResumeButton';
 
 export default function RecentSessions({ sessions }: { sessions: SessionMeta[] }) {
@@ -47,7 +47,7 @@ export default function RecentSessions({ sessions }: { sessions: SessionMeta[] }
                 <tr key={s.sessionId}>
                   <td>{s.lastActivityAt ? new Date(s.lastActivityAt).toLocaleString() : '—'}</td>
                   <td>{projectLabel(s)}</td>
-                  <td className="title-cell" title={s.title ?? ''}>{s.title ?? '—'}</td>
+                  <td className="title-cell" title={s.title ?? ''}>{displayTitle(s) ?? '—'}</td>
                   <td>{mins != null ? `${mins}m` : '—'}</td>
                   <td>{formatTokens(s.outputTokens)}</td>
                   <td>{s.model?.replace('claude-', '') ?? '—'}</td>

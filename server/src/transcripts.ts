@@ -10,6 +10,7 @@ export function emptyMeta(sessionId: string, projectDir: string): SessionMeta {
     projectDir,
     cwd: null,
     title: null,
+    customTitle: null,
     gitBranch: null,
     model: null,
     startedAt: null,
@@ -40,6 +41,10 @@ export function feedLine(meta: SessionMeta, line: string): void {
   }
   if (typeof ev.cwd === 'string') meta.cwd = ev.cwd;
   if (typeof ev.gitBranch === 'string' && ev.gitBranch) meta.gitBranch = ev.gitBranch;
+
+  if (ev.type === 'custom-title' && typeof ev.customTitle === 'string' && ev.customTitle.trim()) {
+    meta.customTitle = ev.customTitle.trim().slice(0, 100);
+  }
 
   if (ev.type === 'user' && !ev.isSidechain && !ev.isMeta && !meta.title) {
     const c = ev.message?.content;

@@ -126,6 +126,20 @@ describe('feedLine', () => {
     feedLine(meta, '   ');
     expect(meta.eventCount).toBe(0);
   });
+
+  it('captures customTitle from custom-title events, last one wins', () => {
+    const meta = emptyMeta('abc', 'p');
+    feedLine(meta, JSON.stringify({ type: 'custom-title', customTitle: 'first-name', sessionId: 'abc' }));
+    feedLine(meta, JSON.stringify({ type: 'custom-title', customTitle: 'final-name', sessionId: 'abc' }));
+    expect(meta.customTitle).toBe('final-name');
+  });
+
+  it('keeps customTitle null when absent and ignores empty names', () => {
+    const meta = emptyMeta('abc', 'p');
+    feedLine(meta, userLine());
+    feedLine(meta, JSON.stringify({ type: 'custom-title', customTitle: '   ', sessionId: 'abc' }));
+    expect(meta.customTitle).toBeNull();
+  });
 });
 
 describe('loadSessions', () => {

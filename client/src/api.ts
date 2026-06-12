@@ -18,6 +18,10 @@ export const fetchAnalysis = () => getJson<AnalysisResult | null>('/api/analysis
 export const triggerAnalysis = () =>
   getJson<AnalysisResult>('/api/analyze', { method: 'POST', headers: { 'x-claude-dashboard': '1' } });
 
+export function displayTitle(s: SessionMeta): string | null {
+  return s.customTitle ?? s.title;
+}
+
 export function projectLabel(s: SessionMeta): string {
   return s.cwd?.split('/').filter(Boolean).pop() || s.projectDir;
 }

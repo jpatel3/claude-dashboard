@@ -3,6 +3,7 @@ export interface SessionMeta {
   projectDir: string;
   cwd: string | null;
   title: string | null;
+  customTitle: string | null;
   gitBranch: string | null;
   model: string | null;
   startedAt: string | null;

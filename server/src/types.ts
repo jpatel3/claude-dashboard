@@ -3,6 +3,7 @@ export interface SessionMeta {
   projectDir: string; // encoded folder name under ~/.claude/projects
   cwd: string | null; // real working directory from events
   title: string | null; // first user message, first line, truncated
+  customTitle: string | null; // custom name from /rename events
   gitBranch: string | null;
   model: string | null;
   startedAt: string | null; // ISO timestamp of first event

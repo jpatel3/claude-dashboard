@@ -1,5 +1,5 @@
 import type { ActiveSession } from './types';
-import { formatDuration, projectLabel } from './api';
+import { displayTitle, formatDuration, projectLabel } from './api';
 import ResumeButton from './ResumeButton';
 
 export default function ActiveSessions({
@@ -21,7 +21,9 @@ export default function ActiveSessions({
         <div className="session-row" key={s.sessionId}>
           <span className={`dot${s.detection === 'recency' ? ' recency' : ''}`} />
           <span className="session-project">{projectLabel(s)}</span>
-          <span className="session-title">{s.title ?? '(no prompt yet)'}</span>
+          <span className="session-title" title={s.customTitle ? (s.title ?? '') : undefined}>
+              {displayTitle(s) ?? '(no prompt yet)'}
+            </span>
           <span className="session-meta">
             {s.uptimeSeconds != null ? `up ${formatDuration(s.uptimeSeconds)}` : 'recent activity'}
             {s.gitBranch ? ` · ${s.gitBranch}` : ''}
