@@ -16,7 +16,7 @@ export default function RecentSessions({ sessions }: { sessions: SessionMeta[] }
     <div className="panel">
       <h2>
         Recent sessions{' '}
-        <select value={project} onChange={(e) => setProject(e.target.value)}>
+        <select aria-label="Filter by project" value={project} onChange={(e) => setProject(e.target.value)}>
           <option value="all">all projects</option>
           {projects.map((p) => (
             <option key={p} value={p}>{p}</option>

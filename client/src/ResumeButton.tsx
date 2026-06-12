@@ -15,5 +15,5 @@ export default function ResumeButton({ session }: { session: SessionMeta }) {
     }
   }
 
-  return <button onClick={copy}>{copied ? 'Copied!' : 'Resume'}</button>;
+  return <button aria-label={`Resume session ${session.sessionId}`} onClick={copy}>{copied ? 'Copied!' : 'Resume'}</button>;
 }

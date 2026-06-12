@@ -15,6 +15,7 @@ export default function App() {
 
   useEffect(() => {
     let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
     async function poll() {
       try {
         const a = await fetchActive();
@@ -23,14 +24,14 @@ export default function App() {
           setActiveError(null);
         }
       } catch (err) {
-        if (!stop) setActiveError(String(err));
+        if (!stop) setActiveError(err instanceof Error ? err.message : String(err));
       }
+      if (!stop) timer = setTimeout(poll, ACTIVE_POLL_MS);
     }
     poll();
-    const id = setInterval(poll, ACTIVE_POLL_MS);
     return () => {
       stop = true;
-      clearInterval(id);
+      clearTimeout(timer);
     };
   }, []);
 
