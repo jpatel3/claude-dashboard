@@ -175,4 +175,47 @@ describe('loadSessions', () => {
     const sessions = await loadSessions('/nonexistent/path/xyz');
     expect(sessions).toEqual([]);
   });
+
+  it('reparses from scratch when a file shrinks', async () => {
+    clearTranscriptCache();
+    const root = makeRoot();
+    const proj = path.join(root, 'proj');
+    fs.mkdirSync(proj);
+    const file = path.join(proj, 's.jsonl');
+    fs.writeFileSync(file, assistantLine() + '\n' + assistantLine() + '\n');
+    const first = await loadSessions(root);
+    expect(first[0].eventCount).toBe(2);
+    fs.writeFileSync(file, assistantLine() + '\n'); // replaced with shorter content
+    const second = await loadSessions(root);
+    expect(second[0].eventCount).toBe(1);
+  });
+
+  it('returns copies so callers cannot corrupt the cache', async () => {
+    clearTranscriptCache();
+    const root = makeRoot();
+    const proj = path.join(root, 'proj');
+    fs.mkdirSync(proj);
+    fs.writeFileSync(path.join(proj, 's.jsonl'), assistantLine() + '\n');
+    const first = await loadSessions(root);
+    first[0].outputTokens = 999999;
+    first[0].toolCounts.Read = 999;
+    const second = await loadSessions(root);
+    expect(second[0].outputTokens).toBe(200);
+    expect(second[0].toolCounts.Read).toBe(2);
+  });
+
+  it('does not double-count appended lines under concurrent calls', async () => {
+    clearTranscriptCache();
+    const root = makeRoot();
+    const proj = path.join(root, 'proj');
+    fs.mkdirSync(proj);
+    const file = path.join(proj, 's.jsonl');
+    fs.writeFileSync(file, assistantLine() + '\n');
+    await loadSessions(root);
+    fs.appendFileSync(file, assistantLine() + '\n');
+    const [a, b] = await Promise.all([loadSessions(root), loadSessions(root)]);
+    expect(a[0].eventCount).toBe(2);
+    expect(b[0].eventCount).toBe(2);
+    expect(b[0].outputTokens).toBe(400);
+  });
 });

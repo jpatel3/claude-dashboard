@@ -74,43 +74,70 @@ export function feedLine(meta: SessionMeta, line: string): void {
   meta.eventCount += 1;
 }
 
+function copyMeta(meta: SessionMeta): SessionMeta {
+  return { ...meta, toolCounts: { ...meta.toolCounts } };
+}
+
 interface CacheEntry {
   bytesParsed: number;
+  mtimeMs: number;
   meta: SessionMeta;
 }
 
 const cache = new Map<string, CacheEntry>();
+const warned = new Set<string>();
+
+function warnOnce(key: string, message: string): void {
+  if (warned.has(key)) return;
+  warned.add(key);
+  console.warn(message);
+}
 
 export function clearTranscriptCache(): void {
   cache.clear();
+  warned.clear();
 }
 
-export async function loadSessions(projectsRoot: string): Promise<SessionMeta[]> {
+let scanLock: Promise<unknown> = Promise.resolve();
+
+export function loadSessions(projectsRoot: string): Promise<SessionMeta[]> {
+  const run = scanLock.then(() => scanSessions(projectsRoot));
+  scanLock = run.catch(() => undefined);
+  return run;
+}
+
+async function scanSessions(projectsRoot: string): Promise<SessionMeta[]> {
   let projectDirs: string[];
   try {
     projectDirs = await fsp.readdir(projectsRoot);
   } catch {
-    console.warn(`transcripts: cannot read ${projectsRoot}`);
+    warnOnce(projectsRoot, `transcripts: cannot read ${projectsRoot}`);
     return [];
   }
   const sessions: SessionMeta[] = [];
+  const seen = new Set<string>();
   for (const dir of projectDirs) {
     const dirPath = path.join(projectsRoot, dir);
     let files: string[];
     try {
       files = await fsp.readdir(dirPath);
     } catch {
-      console.warn(`transcripts: skipping unreadable project dir ${dirPath}`);
+      warnOnce(dirPath, `transcripts: skipping unreadable project dir ${dirPath}`);
       continue;
     }
     for (const file of files) {
       if (!file.endsWith('.jsonl')) continue;
+      const filePath = path.join(dirPath, file);
+      seen.add(filePath);
       try {
-        sessions.push(await loadSessionFile(path.join(dirPath, file), file.slice(0, -'.jsonl'.length), dir));
+        sessions.push(copyMeta(await loadSessionFile(filePath, file.slice(0, -'.jsonl'.length), dir)));
       } catch {
-        console.warn(`transcripts: skipping unreadable transcript ${path.join(dirPath, file)}`);
+        warnOnce(filePath, `transcripts: skipping unreadable transcript ${filePath}`);
       }
     }
+  }
+  for (const key of cache.keys()) {
+    if (!seen.has(key)) cache.delete(key);
   }
   return sessions;
 }
@@ -118,18 +145,18 @@ export async function loadSessions(projectsRoot: string): Promise<SessionMeta[]>
 async function loadSessionFile(filePath: string, sessionId: string, projectDir: string): Promise<SessionMeta> {
   const stat = await fsp.stat(filePath);
   const cached = cache.get(filePath);
-  if (cached && cached.bytesParsed === stat.size) return cached.meta;
+  if (cached && cached.bytesParsed === stat.size && cached.mtimeMs === stat.mtimeMs) return cached.meta;
 
   // Files are append-only; if the file shrank (rotation/replacement), reparse from scratch.
-  const start = cached && stat.size > cached.bytesParsed ? cached.bytesParsed : 0;
+  const start = cached && stat.size > cached.bytesParsed && cached.mtimeMs === stat.mtimeMs ? cached.bytesParsed : 0;
   const meta = start > 0 ? cached!.meta : emptyMeta(sessionId, projectDir);
 
   const fh = await fsp.open(filePath, 'r');
   let text: string;
   try {
     const buf = Buffer.alloc(stat.size - start);
-    await fh.read(buf, 0, buf.length, start);
-    text = buf.toString('utf8');
+    const { bytesRead } = await fh.read(buf, 0, buf.length, start);
+    text = buf.subarray(0, bytesRead).toString('utf8');
   } finally {
     await fh.close();
   }
@@ -139,6 +166,6 @@ async function loadSessionFile(filePath: string, sessionId: string, projectDir: 
   const complete = lastNewline === -1 ? '' : text.slice(0, lastNewline + 1);
   for (const line of complete.split('\n')) feedLine(meta, line);
 
-  cache.set(filePath, { bytesParsed: start + Buffer.byteLength(complete, 'utf8'), meta });
+  cache.set(filePath, { bytesParsed: start + Buffer.byteLength(complete, 'utf8'), mtimeMs: stat.mtimeMs, meta });
   return meta;
 }
