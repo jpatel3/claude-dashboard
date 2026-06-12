@@ -91,4 +91,33 @@ describe('computeStats', () => {
     const stats = computeStats([session({})], 7, NOW);
     expect(stats.totals.sessions).toBe(0);
   });
+
+  it('skips sessions with malformed timestamps instead of crashing', () => {
+    const bad = session({ startedAt: 'not-a-date', lastActivityAt: '2026-06-11T10:00:00' });
+    const stats = computeStats([bad, b], 7, NOW);
+    expect(stats.totals.sessions).toBe(1);
+  });
+
+  it('produces unique consecutive day keys across DST transitions', () => {
+    // 2026-03-08 is the US spring-forward date; 23:30 the night after midnight edge
+    const dstNow = new Date('2026-03-10T00:30:00');
+    const stats = computeStats([], 7, dstNow);
+    const dates = stats.tokensByDay.map((d) => d.date);
+    expect(new Set(dates).size).toBe(7);
+    expect(dates).toContain('2026-03-08');
+  });
+
+  it('excludes sessions started before the window so totals match day buckets', () => {
+    const straddler = session({
+      sessionId: 'straddler',
+      cwd: '/dev/alpha',
+      startedAt: '2026-05-01T10:00:00',
+      lastActivityAt: '2026-06-11T10:00:00',
+      outputTokens: 7777,
+    });
+    const stats = computeStats([straddler, b], 7, NOW);
+    expect(stats.totals.sessions).toBe(1);
+    const chartSum = stats.tokensByDay.reduce((sum, d) => sum + d.output, 0);
+    expect(chartSum).toBe(stats.totals.outputTokens);
+  });
 });

@@ -31,13 +31,18 @@ const DURATION_BUCKETS: { bucket: string; maxMinutes: number }[] = [
 export function computeStats(sessions: SessionMeta[], days: number, now = new Date()): Stats {
   const cutoff = now.getTime() - days * 24 * 60 * 60 * 1000;
   const recent = sessions.filter(
-    (s) => s.startedAt && s.lastActivityAt && Date.parse(s.lastActivityAt) >= cutoff
+    (s) =>
+      s.startedAt &&
+      s.lastActivityAt &&
+      Number.isFinite(Date.parse(s.lastActivityAt)) &&
+      Date.parse(s.startedAt) >= cutoff
   );
 
   // Continuous day range so charts have no gaps.
+  // Step by calendar days (not fixed 24h) to be DST-safe.
   const dayKeys: string[] = [];
   for (let i = days - 1; i >= 0; i--) {
-    dayKeys.push(dateKey(new Date(now.getTime() - i * 24 * 60 * 60 * 1000)));
+    dayKeys.push(dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)));
   }
   const tokensByDayMap = new Map(dayKeys.map((d) => [d, { input: 0, output: 0 }]));
   const sessionsByDayMap = new Map(dayKeys.map((d) => [d, 0]));
