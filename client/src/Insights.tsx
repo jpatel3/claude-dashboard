@@ -18,7 +18,7 @@ export default function Insights() {
     try {
       setAnalysis(await triggerAnalysis());
     } catch (err) {
-      setError(String(err));
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setRunning(false);
     }

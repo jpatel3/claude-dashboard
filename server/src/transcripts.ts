@@ -50,7 +50,7 @@ export function feedLine(meta: SessionMeta, line: string): void {
           ? (c.find((b: any) => b?.type === 'text')?.text ?? '')
           : '';
     const firstLine = text.split('\n')[0].trim();
-    if (firstLine) meta.title = firstLine.slice(0, 100);
+    if (firstLine && !firstLine.includes('<command-name>')) meta.title = firstLine.slice(0, 100);
   }
 
   if (ev.type === 'assistant' && ev.message) {

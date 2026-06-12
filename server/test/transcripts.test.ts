@@ -112,6 +112,13 @@ describe('feedLine', () => {
     expect(meta.outputTokens).toBe(200);
   });
 
+  it('ignores slash-command invocations for title', () => {
+    const meta = emptyMeta('abc', 'p');
+    feedLine(meta, userLine({ message: { role: 'user', content: '<command-name>/clear</command-name>' } }));
+    feedLine(meta, userLine({ message: { role: 'user', content: 'real prompt' } }));
+    expect(meta.title).toBe('real prompt');
+  });
+
   it('skips malformed and empty lines without throwing', () => {
     const meta = emptyMeta('abc', 'p');
     feedLine(meta, 'not json at all {');

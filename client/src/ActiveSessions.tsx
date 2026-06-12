@@ -13,6 +13,9 @@ export default function ActiveSessions({
     <div className="panel">
       <h2>Active ({sessions.length})</h2>
       {error && <div className="error">detection unavailable: {error}</div>}
+      {!error && sessions.some((s) => s.detection === 'recency') && (
+        <div className="error">process detection unavailable — showing recently active sessions</div>
+      )}
       {!error && sessions.length === 0 && <div className="empty">No active sessions</div>}
       {sessions.map((s) => (
         <div className="session-row" key={s.sessionId}>
