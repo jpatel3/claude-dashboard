@@ -1,5 +1,7 @@
 # claude-dashboard
 
+Requires Node 20+, macOS (uses ps/lsof for live-session detection), and the Claude Code CLI.
+
 Local dashboard for Claude Code sessions on this machine: live session monitoring, history, usage charts, one-click resume commands, and on-demand LLM usage analysis.
 
 ## Run
@@ -27,6 +29,10 @@ Open http://localhost:5173. API server runs on :3456.
 All tests live in `server/test/` and are run with vitest (41 tests total).
 
 Spec: `docs/superpowers/specs/2026-06-11-claude-dashboard-design.md`
+
+## License
+
+MIT — see [LICENSE](LICENSE).
 
 ## Known limitations (v1)
 

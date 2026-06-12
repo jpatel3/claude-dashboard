@@ -11,7 +11,7 @@ const NOW = new Date('2026-06-11T12:00:00');
 
 describe('projectLabel', () => {
   it('uses the basename of cwd when available', () => {
-    expect(projectLabel(session({ cwd: '/Users/jpatel/Development/data-exploration' }))).toBe(
+    expect(projectLabel(session({ cwd: '/Users/example/projects/data-exploration' }))).toBe(
       'data-exploration'
     );
   });

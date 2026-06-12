@@ -10,7 +10,7 @@ describe('parseEtime', () => {
 
 describe('parsePs', () => {
   const output = [
-    '  123 03:04 /Users/jpatel/.local/bin/claude',
+    '  123 03:04 /Users/example/.local/bin/claude',
     '  456 12:00 claude --resume abc',
     '  789 01:00 /usr/bin/grep claude',
     '  790 01:00 node /some/claude-dashboard/server.js',

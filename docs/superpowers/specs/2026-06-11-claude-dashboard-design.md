@@ -15,7 +15,7 @@ A local web dashboard for all Claude Code activity on this machine. It serves fi
 
 ## Form Factor
 
-Local web app: a small Express API server plus a React/Vite frontend, started together with `npm run dev`. Browser UI polls for updates (no WebSockets). Lives as a standalone repo at `~/Development/claude-dashboard` (personal tooling, separate from Tuva repos).
+Local web app: a small Express API server plus a React/Vite frontend, started together with `npm run dev`. Browser UI polls for updates (no WebSockets). Lives as a standalone repo at `~/Development/claude-dashboard` (personal tooling, separate from other project repos).
 
 ## Architecture
 

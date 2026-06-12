@@ -162,7 +162,7 @@ function userLine(overrides: Record<string, unknown> = {}) {
     type: 'user',
     message: { role: 'user', content: 'Fix the webpack build error\nMore detail here' },
     timestamp: '2026-06-10T22:43:50.283Z',
-    cwd: '/Users/jpatel/Development/data-exploration',
+    cwd: '/Users/example/projects/data-exploration',
     gitBranch: 'dev-fix',
     sessionId: 'abc',
     ...overrides,
@@ -173,7 +173,7 @@ function assistantLine(overrides: Record<string, unknown> = {}) {
   return JSON.stringify({
     type: 'assistant',
     timestamp: '2026-06-10T22:44:59.933Z',
-    cwd: '/Users/jpatel/Development/data-exploration',
+    cwd: '/Users/example/projects/data-exploration',
     message: {
       model: 'claude-opus-4-7',
       role: 'assistant',
@@ -195,7 +195,7 @@ function assistantLine(overrides: Record<string, unknown> = {}) {
 
 describe('feedLine', () => {
   it('extracts title from first user message first line, truncated to 100 chars', () => {
-    const meta = emptyMeta('abc', '-Users-jpatel-Development');
+    const meta = emptyMeta('abc', '-Users-example-projects');
     feedLine(meta, userLine());
     expect(meta.title).toBe('Fix the webpack build error');
   });
@@ -228,7 +228,7 @@ describe('feedLine', () => {
     feedLine(meta, assistantLine());
     expect(meta.startedAt).toBe('2026-06-10T22:43:50.283Z');
     expect(meta.lastActivityAt).toBe('2026-06-10T22:44:59.933Z');
-    expect(meta.cwd).toBe('/Users/jpatel/Development/data-exploration');
+    expect(meta.cwd).toBe('/Users/example/projects/data-exploration');
     expect(meta.gitBranch).toBe('dev-fix');
   });
 
@@ -370,14 +370,14 @@ describe('loadSessions', () => {
   it('discovers sessions across project dirs and skips non-jsonl files', async () => {
     clearTranscriptCache();
     const root = makeRoot();
-    const proj = path.join(root, '-Users-jpatel-Development-foo');
+    const proj = path.join(root, '-Users-example-projects-foo');
     fs.mkdirSync(proj);
     fs.writeFileSync(path.join(proj, 'sess-1.jsonl'), userLine() + '\n');
     fs.writeFileSync(path.join(proj, 'notes.txt'), 'ignore me');
     const sessions = await loadSessions(root);
     expect(sessions).toHaveLength(1);
     expect(sessions[0].sessionId).toBe('sess-1');
-    expect(sessions[0].projectDir).toBe('-Users-jpatel-Development-foo');
+    expect(sessions[0].projectDir).toBe('-Users-example-projects-foo');
     expect(sessions[0].title).toBe('Fix the webpack build error');
   });
 
@@ -540,7 +540,7 @@ const NOW = new Date('2026-06-11T12:00:00');
 
 describe('projectLabel', () => {
   it('uses the basename of cwd when available', () => {
-    expect(projectLabel(session({ cwd: '/Users/jpatel/Development/data-exploration' }))).toBe(
+    expect(projectLabel(session({ cwd: '/Users/example/projects/data-exploration' }))).toBe(
       'data-exploration'
     );
   });
@@ -768,7 +768,7 @@ describe('parseEtime', () => {
 
 describe('parsePs', () => {
   const output = [
-    '  123 03:04 /Users/jpatel/.local/bin/claude',
+    '  123 03:04 /Users/example/.local/bin/claude',
     '  456 12:00 claude --resume abc',
     '  789 01:00 /usr/bin/grep claude',
     '  790 01:00 node /some/claude-dashboard/server.js',
@@ -784,8 +784,8 @@ describe('parsePs', () => {
 
 describe('parseLsofCwd', () => {
   it('extracts the n-prefixed path line', () => {
-    expect(parseLsofCwd('p123\nfcwd\nn/Users/jpatel/Development\n')).toBe(
-      '/Users/jpatel/Development'
+    expect(parseLsofCwd('p123\nfcwd\nn/Users/example/projects\n')).toBe(
+      '/Users/example/projects'
     );
   });
   it('returns null when no path line exists', () => {
