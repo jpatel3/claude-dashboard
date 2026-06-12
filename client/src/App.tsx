@@ -3,6 +3,7 @@ import type { ActiveSession, SessionMeta, Stats } from './types';
 import { fetchActive, fetchSessions, fetchStats } from './api';
 import ActiveSessions from './ActiveSessions';
 import RecentSessions from './RecentSessions';
+import Charts from './Charts';
 
 const ACTIVE_POLL_MS = 5000;
 const DAYS = 30;
@@ -45,7 +46,7 @@ export default function App() {
       <h1>Claude Sessions</h1>
       <ActiveSessions sessions={active} error={activeError} />
       <RecentSessions sessions={sessions} />
-      {/* Charts and Insights land in Tasks 10-11; `stats` is wired in Task 10 */}
+      {stats && <Charts stats={stats} />}
     </div>
   );
 }
