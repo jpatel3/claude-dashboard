@@ -28,7 +28,7 @@ export default function Charts({ stats }: { stats: Stats }) {
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={stats.tokensByDay}>
               <CartesianGrid stroke="#32324a" vertical={false} />
-              <XAxis dataKey="date" tick={AXIS} tickFormatter={(d: string) => d.slice(5)} />
+              <XAxis dataKey="date" tick={AXIS} tickFormatter={(d: string) => d.slice(5)} interval={4} />
               <YAxis tick={AXIS} tickFormatter={(v: number) => formatTokens(v)} />
               <Tooltip contentStyle={{ background: '#1f1f2b', border: '1px solid #32324a' }} />
               <Bar dataKey="output" fill="#7dc4a5" />
@@ -40,7 +40,7 @@ export default function Charts({ stats }: { stats: Stats }) {
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={stats.hourHistogram}>
               <CartesianGrid stroke="#32324a" vertical={false} />
-              <XAxis dataKey="hour" tick={AXIS} />
+              <XAxis dataKey="hour" tick={AXIS} tickFormatter={(h: number) => (h % 6 === 0 ? String(h) : '')} />
               <YAxis tick={AXIS} allowDecimals={false} />
               <Tooltip contentStyle={{ background: '#1f1f2b', border: '1px solid #32324a' }} />
               <Bar dataKey="count" fill="#8ab4f8" />
@@ -57,7 +57,6 @@ export default function Charts({ stats }: { stats: Stats }) {
                 nameKey="project"
                 innerRadius={40}
                 outerRadius={70}
-                label={(e: { project?: string }) => e.project ?? ''}
               >
                 {stats.perProject.slice(0, 8).map((_, i) => (
                   <Cell key={i} fill={COLORS[i % COLORS.length]} />
