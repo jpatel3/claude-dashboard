@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseEtime, parsePs, parseLsofCwd } from '../src/activeSessions';
+import { parseEtime, parsePs, parseLsofCwds } from '../src/activeSessions';
 
 describe('parseEtime', () => {
   it('parses MM:SS', () => expect(parseEtime('03:04')).toBe(184));
@@ -24,13 +24,16 @@ describe('parsePs', () => {
   });
 });
 
-describe('parseLsofCwd', () => {
-  it('extracts the n-prefixed path line', () => {
-    expect(parseLsofCwd('p123\nfcwd\nn/Users/jpatel/Development\n')).toBe(
-      '/Users/jpatel/Development'
-    );
+describe('parseLsofCwds', () => {
+  it('maps each pid to its cwd path', () => {
+    const out = 'p123\nfcwd\nn/Users/a\np456\nfcwd\nn/Users/b\n';
+    expect(parseLsofCwds(out)).toEqual(new Map([[123, '/Users/a'], [456, '/Users/b']]));
   });
-  it('returns null when no path line exists', () => {
-    expect(parseLsofCwd('p123\n')).toBeNull();
+  it('skips pids with no path line (exited mid-query)', () => {
+    const out = 'p123\nfcwd\np456\nfcwd\nn/Users/b\n';
+    expect(parseLsofCwds(out)).toEqual(new Map([[456, '/Users/b']]));
+  });
+  it('returns empty map for empty output', () => {
+    expect(parseLsofCwds('')).toEqual(new Map());
   });
 });

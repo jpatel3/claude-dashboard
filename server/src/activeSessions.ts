@@ -38,32 +38,50 @@ export function parsePs(output: string): ClaudeProcess[] {
   return procs;
 }
 
-export function parseLsofCwd(output: string): string | null {
+export function parseLsofCwds(output: string): Map<number, string> {
+  const result = new Map<number, string>();
+  let currentPid: number | null = null;
   for (const line of output.split('\n')) {
-    if (line.startsWith('n')) return line.slice(1);
+    if (line.startsWith('p')) {
+      currentPid = parseInt(line.slice(1), 10);
+    } else if (line.startsWith('n') && currentPid !== null) {
+      result.set(currentPid, line.slice(1));
+      currentPid = null;
+    }
   }
-  return null;
+  return result;
 }
 
 export async function getActiveSessions(sessions: SessionMeta[]): Promise<ActiveSession[]> {
   try {
-    const { stdout } = await execFileP('ps', ['-axo', 'pid=,etime=,command=']);
+    const { stdout } = await execFileP('ps', ['-axo', 'pid=,etime=,command='], { maxBuffer: 10 * 1024 * 1024 });
     const procs = parsePs(stdout);
+    if (procs.length === 0) return [];
+
+    const pids = procs.map((p) => p.pid);
+    let lsofOut = '';
+    try {
+      ({ stdout: lsofOut } = await execFileP('lsof', ['-a', '-p', pids.join(','), '-d', 'cwd', '-Fn']));
+    } catch (err) {
+      lsofOut = String((err as any)?.stdout ?? '');
+    }
+    const cwdByPid = parseLsofCwds(lsofOut);
+
+    // Precompute: most recent session per cwd
+    const latestByCwd = new Map<string, SessionMeta>();
+    for (const s of sessions) {
+      if (!s.cwd || !s.lastActivityAt) continue;
+      const existing = latestByCwd.get(s.cwd);
+      if (!existing || s.lastActivityAt.localeCompare(existing.lastActivityAt!) > 0) {
+        latestByCwd.set(s.cwd, s);
+      }
+    }
+
     const active = new Map<string, ActiveSession>();
     for (const proc of procs) {
-      let cwd: string | null = null;
-      try {
-        const { stdout: lsofOut } = await execFileP('lsof', [
-          '-a', '-p', String(proc.pid), '-d', 'cwd', '-Fn',
-        ]);
-        cwd = parseLsofCwd(lsofOut);
-      } catch {
-        continue; // lsof can fail for individual pids (permissions, exited)
-      }
+      const cwd = cwdByPid.get(proc.pid);
       if (!cwd) continue;
-      const match = sessions
-        .filter((s) => s.cwd === cwd && s.lastActivityAt)
-        .sort((a, b) => b.lastActivityAt!.localeCompare(a.lastActivityAt!))[0];
+      const match = latestByCwd.get(cwd);
       if (!match || active.has(match.sessionId)) continue;
       active.set(match.sessionId, {
         ...match,
