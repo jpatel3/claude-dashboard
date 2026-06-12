@@ -18,7 +18,13 @@ export interface AnalysisResult {
 export function buildDigest(sessions: SessionMeta[], days: number, now = new Date()): string {
   const cutoff = now.getTime() - days * 24 * 60 * 60 * 1000;
   const recent = sessions
-    .filter((s) => s.startedAt && s.lastActivityAt && Date.parse(s.lastActivityAt) >= cutoff)
+    .filter(
+      (s) =>
+        s.startedAt &&
+        s.lastActivityAt &&
+        Number.isFinite(Date.parse(s.startedAt)) &&
+        Date.parse(s.lastActivityAt) >= cutoff,
+    )
     .sort((a, b) => b.lastActivityAt!.localeCompare(a.lastActivityAt!))
     .slice(0, MAX_SESSIONS);
 
@@ -53,13 +59,24 @@ function buildPrompt(digest: string): string {
 
 export async function runAnalysis(sessions: SessionMeta[], dataDir: string): Promise<AnalysisResult> {
   const prompt = buildPrompt(buildDigest(sessions, 14));
-  const { stdout } = await execFileP('claude', ['-p', prompt], {
-    timeout: ANALYZE_TIMEOUT_MS,
-    maxBuffer: 10 * 1024 * 1024,
-  });
-  const result: AnalysisResult = { markdown: stdout.trim(), generatedAt: new Date().toISOString() };
   await fsp.mkdir(dataDir, { recursive: true });
-  await fsp.writeFile(path.join(dataDir, 'last-analysis.json'), JSON.stringify(result, null, 2));
+  let stdout: string;
+  try {
+    ({ stdout } = await execFileP('claude', ['-p', prompt], {
+      timeout: ANALYZE_TIMEOUT_MS,
+      maxBuffer: 10 * 1024 * 1024,
+      cwd: dataDir,
+    }));
+  } catch (err) {
+    const e = err as NodeJS.ErrnoException & { killed?: boolean; signal?: string };
+    if (e.killed) throw new Error('analysis timed out after 3 minutes');
+    if (e.code === 'ENOENT') throw new Error('claude CLI not found on PATH');
+    throw new Error(`claude CLI failed (${e.code ?? e.signal ?? 'unknown'})`);
+  }
+  const result: AnalysisResult = { markdown: stdout.trim(), generatedAt: new Date().toISOString() };
+  const target = path.join(dataDir, 'last-analysis.json');
+  await fsp.writeFile(target + '.tmp', JSON.stringify(result, null, 2));
+  await fsp.rename(target + '.tmp', target);
   return result;
 }
 
